@@ -5,6 +5,9 @@
 
   export default defineConfig({
     plugins: [react()],
+    optimizeDeps: {
+      include: ['react', 'react-dom', '@mui/material', '@tanstack/react-query']
+    },
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
       alias: {
@@ -50,7 +53,63 @@
     },
     build: {
       target: 'esnext',
-      outDir: 'build',
+      outDir: 'dist',
+      cssCodeSplit: true,
+      rollupOptions: {
+        output: {
+          manualChunks: (id) => {
+            // React ecosystem
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+              return 'react-vendor';
+            }
+            
+            // MUI and emotion (large UI library)
+            if (id.includes('@mui/') || id.includes('@emotion/')) {
+              return 'mui-vendor';
+            }
+            
+            // React Query (state management)
+            if (id.includes('@tanstack/react-query')) {
+              return 'query-vendor';
+            }
+            
+            // Toast notifications
+            if (id.includes('react-toastify')) {
+              return 'toast-vendor';
+            }
+            
+            // Icons (can be large)
+            if (id.includes('lucide-react') || id.includes('react-icons')) {
+              return 'icons-vendor';
+            }
+            
+            // Database and state
+            if (id.includes('dexie') || id.includes('zustand')) {
+              return 'data-vendor';
+            }
+            
+            // Other UI utilities
+            if (id.includes('class-variance-authority') || 
+                id.includes('clsx') || 
+                id.includes('cmdk') || 
+                id.includes('vaul') || 
+                id.includes('sonner')) {
+              return 'ui-vendor';
+            }
+            
+            // Form and theme utilities
+            if (id.includes('react-hook-form') || id.includes('next-themes')) {
+              return 'utils-vendor';
+            }
+            
+            // All other node_modules
+            if (id.includes('node_modules')) {
+              return 'vendor';
+            }
+          }
+        }
+      },
+      chunkSizeWarningLimit: 520
     },
     server: {
       port: 3000,

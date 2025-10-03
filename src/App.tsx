@@ -1,20 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { CssBaseline, Button, Box, Typography, Alert, Badge } from '@mui/material';
+import CssBaseline from '@mui/material/CssBaseline';
+import Button from '@mui/material/Button';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import Alert from '@mui/material/Alert';
+import Badge from '@mui/material/Badge';
 import { toast, ToastContainer } from 'react-toastify';
 import { SearchInput } from './components/SearchInput';
-import { MoviesGrid } from './components/MoviesGrid';
-import { MovieDetails } from './components/MovieDetails';
-import { WatchlistPage } from './components/WatchlistPage';
-import HomePage from './components/HomePage';
 import { useSearchMoviesTMDB } from './hooks/use-movies';
 import { useWatchlist } from './hooks/use-watchlist-store';
 import { Movie } from './lib/database';
 import { clearOldDatabase, cleanupCache } from './lib/database';
 import { Search, Bookmark, Film, ArrowLeft } from 'lucide-react';
 import 'react-toastify/dist/ReactToastify.css';
-import { TrendingMovies } from './components/TrendingMovies';
+
+// Lazy load heavy components
+const MoviesGrid = lazy(() => import('./components/MoviesGrid').then(module => ({ default: module.MoviesGrid })));
+const MovieDetails = lazy(() => import('./components/MovieDetails').then(module => ({ default: module.MovieDetails })));
+const WatchlistPage = lazy(() => import('./components/WatchlistPage').then(module => ({ default: module.WatchlistPage })));
+const HomePage = lazy(() => import('./components/HomePage'));
+const TrendingMovies = lazy(() => import('./components/TrendingMovies').then(module => ({ default: module.TrendingMovies })));
 
 // Create MUI dark theme
 const darkTheme = createTheme({
@@ -123,11 +130,17 @@ function AppContent() {
   if (viewState.type === 'movie-details') {
     return (
       <Box sx={{ minHeight: '100vh' }}>
-        <MovieDetails
-          imdbID={viewState.imdbID}
-          onBack={handleBackToHome}
-        />
-        <TrendingMovies onMovieClick={handleMovieSelect} />
+        <Suspense fallback={
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh' }}>
+            <Typography variant="h6" sx={{ color: 'white' }}>Loading...</Typography>
+          </Box>
+        }>
+          <MovieDetails
+            imdbID={viewState.imdbID}
+            onBack={handleBackToHome}
+          />
+          <TrendingMovies onMovieClick={handleMovieSelect} />
+        </Suspense>
       </Box>
     );
   }
@@ -152,7 +165,13 @@ function AppContent() {
               Back to Movies
             </Button>
           </Box>
-          <WatchlistPage onMovieClick={handleMovieClick} />
+          <Suspense fallback={
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '30vh' }}>
+              <Typography variant="h6" sx={{ color: 'white' }}>Loading watchlist...</Typography>
+            </Box>
+          }>
+            <WatchlistPage onMovieClick={handleMovieClick} />
+          </Suspense>
         </Box>
       </Box>
     );
@@ -263,18 +282,30 @@ function AppContent() {
 
         {/* Content */}
         {isSearching ? (
-          <MoviesGrid
-            movies={movies}
-            isLoading={currentQuery.isLoading}
-            isError={currentQuery.isError}
-            error={currentQuery.error}
-            hasNextPage={(searchMoviesQuery as any).hasNextPage}
-            isFetchingNextPage={(searchMoviesQuery as any).isFetchingNextPage}
-            fetchNextPage={(searchMoviesQuery as any).fetchNextPage}
-            onMovieClick={handleMovieClick}
-          />
+          <Suspense fallback={
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '30vh' }}>
+              <Typography variant="h6" sx={{ color: 'white' }}>Loading movies...</Typography>
+            </Box>
+          }>
+            <MoviesGrid
+              movies={movies}
+              isLoading={currentQuery.isLoading}
+              isError={currentQuery.isError}
+              error={currentQuery.error}
+              hasNextPage={(searchMoviesQuery as any).hasNextPage}
+              isFetchingNextPage={(searchMoviesQuery as any).isFetchingNextPage}
+              fetchNextPage={(searchMoviesQuery as any).fetchNextPage}
+              onMovieClick={handleMovieClick}
+            />
+          </Suspense>
         ) : (
-          <HomePage onMovieClick={handleMovieClick} />
+          <Suspense fallback={
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '30vh' }}>
+              <Typography variant="h6" sx={{ color: 'white' }}>Loading...</Typography>
+            </Box>
+          }>
+            <HomePage onMovieClick={handleMovieClick} />
+          </Suspense>
         )}
       </Box>
     </Box>
